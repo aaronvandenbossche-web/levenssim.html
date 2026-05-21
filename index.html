@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Levens Simulator - Video Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            color: #fff;
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: 1000px;
+            background: rgba(20, 20, 40, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+            border: 3px solid #667eea;
+        }
+
+        .game-header {
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            padding: 30px;
+            text-align: center;
+            border-bottom: 3px solid #764ba2;
+        }
+
+        .game-header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .game-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            padding: 30px;
+        }
+
+        .left-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .character-display {
+            background: rgba(100, 150, 200, 0.2);
+            padding: 20px;
+            border-radius: 15px;
+            border: 2px solid #667eea;
+            text-align: center;
+        }
+
+        .character-sprite {
+            font-size: 80px;
+            height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 15px;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .character-name {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #f1c40f;
+            margin-bottom: 10px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-item {
+            background: rgba(50, 50, 80, 0.6);
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .stat-label {
+            font-size: 0.85em;
+            color: #aaa;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+
+        .stat-value {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #fff;
+            margin-bottom: 8px;
+        }
+
+        .stat-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .stat-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transition: width 0.3s ease;
+            border-radius: 4px;
+        }
+
+        .stat-item.health .stat-fill { background: linear-gradient(90deg, #e74c3c, #c0392b); }
+        .stat-item.happiness .stat-fill { background: linear-gradient(90deg, #f1c40f, #f39c12); }
+        .stat-item.smarts .stat-fill { background: linear-gradient(90deg, #3498db, #2980b9); }
+        .stat-item.money .stat-fill { background: linear-gradient(90deg, #27ae60, #229954); }
+
+        .event-log {
+            background: rgba(0, 0, 0, 0.4);
+            border: 2px solid #764ba2;
+            border-radius: 10px;
+            padding: 15px;
+            height: 200px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            line-height: 1.6;
+        }
+
+        .event-log::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .event-log::-webkit-scrollbar-track {
+            background: rgba(50, 50, 80, 0.3);
+            border-radius: 10px;
+        }
+
+        .event-log::-webkit-scrollbar-thumb {
+            background: #667eea;
+            border-radius: 10px;
+        }
+
+        .event-log-entry {
+            margin-bottom: 8px;
+            padding: 5px 0;
+            border-bottom: 1px solid rgba(100, 150, 200, 0.2);
+        }
+
+        .event-log-entry:last-child {
+            border-bottom: none;
+        }
+
+        .right-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .activity-buttons {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        .activity-btn {
+            padding: 15px 20px;
+            border: 2px solid #667eea;
+            background: rgba(100, 150, 200, 0.1);
+            color: #fff;
+            border-radius: 10px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .activity-btn:hover:not(:disabled) {
+            background: rgba(100, 150, 200, 0.3);
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .activity-btn:active:not(:disabled) {
+            transform: translateX(3px);
+        }
+
+        .activity-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .activity-icon {
+            font-size: 1.3em;
+        }
+
+        .activity-name {
+            flex: 1;
+        }
+
+        .activity-stat {
+            font-size: 0.8em;
+            color: #aaa;
+        }
+
+        .next-year-btn {
+            padding: 18px 20px;
+            border: 3px solid #f1c40f;
+            background: linear-gradient(90deg, rgba(241, 196, 15, 0.2), rgba(243, 156, 18, 0.2));
+            color: #f1c40f;
+            border-radius: 10px;
+            font-size: 1.2em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .next-year-btn:hover:not(:disabled) {
+            background: linear-gradient(90deg, rgba(241, 196, 15, 0.4), rgba(243, 156, 18, 0.4));
+            box-shadow: 0 0 20px rgba(241, 196, 15, 0.5);
+            transform: scale(1.05);
+        }
+
+        .next-year-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .game-over-screen {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(5px);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .game-over-screen.active {
+            display: flex;
+        }
+
+        .game-over-content {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            padding: 50px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 500px;
+            border: 3px solid #f1c40f;
+            animation: popIn 0.5s ease;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .game-over-content h2 {
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            color: #f1c40f;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .game-over-content p {
+            font-size: 1.1em;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+
+        .game-over-stats {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            text-align: left;
+        }
+
+        .game-over-stat-line {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(241, 196, 15, 0.2);
+        }
+
+        .game-over-stat-line:last-child {
+            border-bottom: none;
+        }
+
+        .restart-btn {
+            padding: 15px 40px;
+            background: #f1c40f;
+            color: #000;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.2em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .restart-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 5px 20px rgba(241, 196, 15, 0.5);
+        }
+
+        .age-milestone {
+            animation: pulse 0.6s ease;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .achievement {
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            0% { transform: translateX(-20px); opacity: 0; }
+            100% { transform: translateX(0); opacity: 1; }
+        }
+
+        @media (max-width: 768px) {
+            .game-content {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr 1fr 1fr;
+            }
+
+            .game-header h1 {
+                font-size: 1.8em;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    <div class="game-header">
+        <h1>🎮 LEVENS SIMULATOR 🎮</h1>
+        <p>Simuleer je leven van geboorte tot dood</p>
+    </div>
+
+    <div class="game-content">
+        <!-- Left Panel -->
+        <div class="left-panel">
+            <div class="character-display">
+                <div class="character-sprite" id="characterSprite">👶</div>
+                <div class="character-name" id="characterName">Alex</div>
+                <div style="font-size: 0.9em; color: #aaa;">Leeftijd: <span id="ageDisplay">0</span> jaar</div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-item health">
+                    <div class="stat-label">❤️ Gezondheid</div>
+                    <div class="stat-value"><span id="healthValue">100</span>%</div>
+                    <div class="stat-bar">
+                        <div class="stat-fill" id="healthBar" style="width: 100%;"></div>
+                    </div>
+                </div>
+
+                <div class="stat-item happiness">
+                    <div class="stat-label">😊 Geluk</div>
+                    <div class="stat-value"><span id="happinessValue">100</span>%</div>
+                    <div class="stat-bar">
+                        <div class="stat-fill" id="happinessBar" style="width: 100%;"></div>
+                    </div>
+                </div>
+
+                <div class="stat-item smarts">
+                    <div class="stat-label">🧠 Slimheid</div>
+                    <div class="stat-value"><span id="smartsValue">50</span>%</div>
+                    <div class="stat-bar">
+                        <div class="stat-fill" id="smartsBar" style="width: 50%;"></div>
+                    </div>
+                </div>
+
+                <div class="stat-item money">
+                    <div class="stat-label">💰 Bankrekening</div>
+                    <div class="stat-value">€<span id="moneyValue">0</span></div>
+                    <div class="stat-bar">
+                        <div class="stat-fill" id="moneyBar" style="width: 0%;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <div style="font-size: 0.85em; color: #aaa; text-transform: uppercase; font-weight: bold; margin-bottom: 10px;">Huidige Baan</div>
+                <div style="padding: 10px; background: rgba(100, 150, 200, 0.2); border-radius: 8px; border-left: 4px solid #667eea;">
+                    <span id="jobDisplay">Geen (Kind)</span>
+                </div>
+            </div>
+
+            <div>
+                <div style="font-size: 0.85em; color: #aaa; text-transform: uppercase; font-weight: bold; margin-bottom: 10px;">📜 Gebeurtenissen</div>
+                <div class="event-log" id="eventLog">
+                    <div class="event-log-entry">Je bent net geboren! Je ouders noemen je Alex.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Panel -->
+        <div class="right-panel">
+            <div>
+                <div style="font-size: 0.85em; color: #aaa; text-transform: uppercase; font-weight: bold; margin-bottom: 15px;">⚙️ Activiteiten</div>
+                <div class="activity-buttons">
+                    <button class="activity-btn" onclick="game.doActivity('studeren')" id="studeerBtn">
+                        <span class="activity-icon">📚</span>
+                        <span class="activity-name">Boek lezen</span>
+                        <span class="activity-stat">+8 IQ</span>
+                    </button>
+
+                    <button class="activity-btn" onclick="game.doActivity('sporten')" id="sportBtn">
+                        <span class="activity-icon">🏃</span>
+                        <span class="activity-name">Sporten</span>
+                        <span class="activity-stat">+10 ❤️</span>
+                    </button>
+
+                    <button class="activity-btn" onclick="game.doActivity('werken')" id="werkBtn">
+                        <span class="activity-icon">💼</span>
+                        <span class="activity-name">Werken</span>
+                        <span class="activity-stat">+€1500</span>
+                    </button>
+
+                    <button class="activity-btn" onclick="game.doActivity('rust')" id="rustBtn">
+                        <span class="activity-icon">😴</span>
+                        <span class="activity-name">Uitrusten</span>
+                        <span class="activity-stat">+5 ❤️ +5 😊</span>
+                    </button>
+
+                    <button class="activity-btn" onclick="game.doActivity('sociaal')" id="sociaalBtn">
+                        <span class="activity-icon">👥</span>
+                        <span class="activity-name">Sociale activiteiten</span>
+                        <span class="activity-stat">+8 😊</span>
+                    </button>
+                </div>
+            </div>
+
+            <button class="next-year-btn" onclick="game.nextYear()" id="nextYearBtn">⏳ VOLGENDE JAAR (ENTER)</button>
+        </div>
+    </div>
+</div>
+
+<div class="game-over-screen" id="gameOverScreen">
+    <div class="game-over-content">
+        <h2 id="gameOverTitle">GAME OVER</h2>
+        <p id="gameOverMessage">Je leven is voorbij...</p>
+        <div class="game-over-stats" id="gameOverStats"></div>
+        <button class="restart-btn" onclick="game.restart()">Opnieuw Spelen</button>
+    </div>
+</div>
+
+<script>
+    const game = {
+        // Game State
+        age: 0,
+        money: 0,
+        health: 100,
+        happiness: 100,
+        smarts: 50,
+        job: "Geen (Kind)",
+        characterName: "Alex",
+        isGameOver: false,
+        yearsLived: 0,
+
+        // DOM Elements
+        elements: {
+            age: document.getElementById('ageDisplay'),
+            money: document.getElementById('moneyValue'),
+            health: document.getElementById('healthValue'),
+            happiness: document.getElementById('happinessValue'),
+            smarts: document.getElementById('smartsValue'),
+            job: document.getElementById('jobDisplay'),
+            eventLog: document.getElementById('eventLog'),
+            characterSprite: document.getElementById('characterSprite'),
+            gameOverScreen: document.getElementById('gameOverScreen'),
+            gameOverTitle: document.getElementById('gameOverTitle'),
+            gameOverMessage: document.getElementById('gameOverMessage'),
+            gameOverStats: document.getElementById('gameOverStats'),
+        },
+
+        sprites: {
+            baby: '👶',
+            child: '👧',
+            teenager: '👦',
+            adult: '👨',
+            elderly: '👴',
+            dead: '💀'
+        },
+
+        updateSprite() {
+            let sprite = this.sprites.baby;
+            if (this.age < 4) sprite = this.sprites.baby;
+            else if (this.age < 13) sprite = this.sprites.child;
+            else if (this.age < 18) sprite = this.sprites.teenager;
+            else if (this.age < 65) sprite = this.sprites.adult;
+            else sprite = this.sprites.elderly;
+            this.elements.characterSprite.textContent = sprite;
+        },
+
+        updateUI() {
+            this.elements.age.textContent = this.age;
+            this.elements.money.textContent = this.money.toLocaleString('nl-NL');
+            this.elements.health.textContent = Math.max(0, Math.min(100, Math.round(this.health)));
+            this.elements.happiness.textContent = Math.max(0, Math.min(100, Math.round(this.happiness)));
+            this.elements.smarts.textContent = Math.max(0, Math.min(100, Math.round(this.smarts)));
+            this.elements.job.textContent = this.job;
+
+            // Update stat bars
+            const maxMoney = 500000;
+            const moneyPercent = Math.min(100, (this.money / maxMoney) * 100);
+            document.getElementById('healthBar').style.width = Math.max(0, Math.min(100, this.health)) + '%';
+            document.getElementById('happinessBar').style.width = Math.max(0, Math.min(100, this.happiness)) + '%';
+            document.getElementById('smartsBar').style.width = Math.max(0, Math.min(100, this.smarts)) + '%';
+            document.getElementById('moneyBar').style.width = moneyPercent + '%';
+
+            this.updateSprite();
+        },
+
+        logEvent(text) {
+            const entry = document.createElement('div');
+            entry.className = 'event-log-entry';
+            entry.textContent = text;
+            this.elements.eventLog.appendChild(entry);
+            this.elements.eventLog.scrollTop = this.elements.eventLog.scrollHeight;
+        },
+
+        doActivity(type) {
+            if (this.isGameOver) return;
+
+            if (type === 'studeren') {
+                if (this.age < 4) {
+                    this.logEvent("❌ Je bent nog te jong!");
+                    return;
+                }
+                this.smarts = Math.min(100, this.smarts + 8);
+                this.happiness = Math.max(0, this.happiness - 3);
+                this.logEvent("📚 Je hebt een boek gelezen. Je voelt je slimmer!");
+            } 
+            else if (type === 'sporten') {
+                if (this.age < 4) {
+                    this.logEvent("❌ Je bent nog te jong!");
+                    return;
+                }
+                this.health = Math.min(100, this.health + 10);
+                this.happiness = Math.min(100, this.happiness + 5);
+                this.logEvent("🏃 Je bent gaan hardlopen. Je conditie verbetert!");
+            } 
+            else if (type === 'werken') {
+                if (this.age < 16) {
+                    this.logEvent("⛔ Je bent pas te oud genoeg vanaf je 16e!");
+                    return;
+                }
+                this.money += 1500;
+                this.health = Math.max(0, this.health - 5);
+                this.logEvent("💼 Je hebt gewerkt en €1500 verdiend!");
+            }
+            else if (type === 'rust') {
+                this.health = Math.min(100, this.health + 5);
+                this.happiness = Math.min(100, this.happiness + 5);
+                this.logEvent("😴 Je hebt goed geslapen. Je voelt je verfrist!");
+            }
+            else if (type === 'sociaal') {
+                if (this.age < 4) {
+                    this.logEvent("❌ Je bent nog te jong!");
+                    return;
+                }
+                this.happiness = Math.min(100, this.happiness + 8);
+                this.health = Math.min(100, this.health + 2);
+                this.logEvent("👥 Je hebt tijd met vrienden doorgebracht. Je voelt je veel beter!");
+            }
+
+            this.updateUI();
+        },
+
+        nextYear() {
+            if (this.isGameOver) return;
+
+            this.age++;
+            this.yearsLived++;
+
+            // Natural aging effects
+            this.health = Math.max(0, this.health - 2);
+            this.happiness = Math.max(0, this.happiness - 2);
+
+            this.logEvent(`⏳ --- Je bent nu ${this.age} jaar oud ---`);
+
+            // Life milestones
+            if (this.age === 4) {
+                this.logEvent("🎒 Je gaat voor het eerst naar de basisschool!");
+                document.getElementById('studeerBtn').disabled = false;
+                document.getElementById('sportBtn').disabled = false;
+            }
+            if (this.age === 12) {
+                this.logEvent("🏫 Je gaat naar de middelbare school!");
+            }
+            if (this.age === 16) {
+                this.logEvent("🚗 Je haalt je rijbewijs! Je bent nu volwassen genoeg om te werken.");
+                document.getElementById('werkBtn').disabled = false;
+            }
+            if (this.age === 18) {
+                if (this.smarts >= 70) {
+                    this.job = "Universiteit Student";
+                    this.logEvent("🎓 Je bent slim genoeg en gaat studeren aan de universiteit!");
+                } else {
+                    this.job = "Vakkenvuller";
+                    this.logEvent("🛒 Je gaat fulltime aan de slag als vakkenvuller.");
+                }
+            }
+            if (this.age === 25 && this.smarts >= 70) {
+                this.job = "Succesvolle Karrière";
+                this.logEvent("🏆 Je hebt een succesvolle carrière opgebouwd!");
+                this.money += 5000;
+            }
+            if (this.age === 65) {
+                this.job = "Gepensioneerd";
+                this.logEvent("🎉 Je bent met pensioen gegaan! Geniet van je rust!");
+            }
+
+            // Random events
+            const kans = Math.random();
+            if (kans < 0.15) {
+                this.health = Math.max(0, this.health - 20);
+                this.logEvent("🤢 Je bent flink griepig geworden!");
+            } 
+            else if (kans < 0.2) {
+                const gift = Math.floor(Math.random() * 200) + 50;
+                this.money += gift;
+                this.logEvent(`💶 Je vond €${gift} op straat!`);
+            }
+            else if (kans > 0.85 && this.age >= 18) {
+                this.money = Math.max(0, this.money - 2000);
+                this.logEvent("💸 Je hebt onverwachts veel geld moeten uitgeven!");
+            }
+
+            // Check game over conditions
+            if (this.health <= 0) {
+                this.endGame("💀 JE BENT OVERLEDEN", "Je gezondheid is te laag geworden.");
+            } 
+            else if (this.age >= 100) {
+                this.endGame("👴 RUSTGEVEND EINDE", "Je bent vredig gestorven op rijpe leeftijd.");
+            }
+            else if (this.happiness < 0) {
+                this.endGame("😢 DEPRESSIE", "Je was helaas te ongelukkig om door te gaan.");
+            }
+
+            this.updateUI();
+        },
+
+        endGame(title, message) {
+            this.isGameOver = true;
+            document.querySelectorAll('.activity-btn, .next-year-btn').forEach(btn => btn.disabled = true);
+            
+            this.elements.gameOverTitle.textContent = title;
+            this.elements.gameOverMessage.textContent = message;
+            
+            this.elements.gameOverStats.innerHTML = `
+                <div class="game-over-stat-line">
+                    <span>Leeftijd bereikt:</span>
+                    <strong>${this.age} jaar</strong>
+                </div>
+                <div class="game-over-stat-line">
+                    <span>Eindstand bankrekening:</span>
+                    <strong>€${this.money.toLocaleString('nl-NL')}</strong>
+                </div>
+                <div class="game-over-stat-line">
+                    <span>Eindstand gezondheid:</span>
+                    <strong>${Math.max(0, Math.round(this.health))}%</strong>
+                </div>
+                <div class="game-over-stat-line">
+                    <span>Eindstand geluk:</span>
+                    <strong>${Math.max(0, Math.round(this.happiness))}%</strong>
+                </div>
+                <div class="game-over-stat-line">
+                    <span>Eindstand slimheid:</span>
+                    <strong>${Math.max(0, Math.round(this.smarts))}%</strong>
+                </div>
+                <div class="game-over-stat-line">
+                    <span>Jaren geleefd:</span>
+                    <strong>${this.yearsLived}</strong>
+                </div>
+            `;
+            
+            this.elements.gameOverScreen.classList.add('active');
+        },
+
+        restart() {
+            this.age = 0;
+            this.money = 0;
+            this.health = 100;
+            this.happiness = 100;
+            this.smarts = 50;
+            this.job = "Geen (Kind)";
+            this.isGameOver = false;
+            this.yearsLived = 0;
+
+            document.querySelectorAll('.activity-btn').forEach(btn => {
+                if (btn.id !== 'studeerBtn' && btn.id !== 'sportBtn' && btn.id !== 'sociaalBtn' && btn.id !== 'rustBtn') {
+                    btn.disabled = true;
+                }
+            });
+            document.getElementById('werkBtn').disabled = true;
+            document.querySelectorAll('.next-year-btn').forEach(btn => btn.disabled = false);
+
+            this.elements.eventLog.innerHTML = '<div class="event-log-entry">Je bent net geboren! Je ouders noemen je Alex.</div>';
+            this.elements.gameOverScreen.classList.remove('active');
+
+            this.updateUI();
+        }
+    };
+
+    // Keyboard support
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !game.isGameOver) {
+            game.nextYear();
+        }
+    });
+
+    // Initialize
+    game.updateUI();
+</script>
+
+</body>
+</html>
